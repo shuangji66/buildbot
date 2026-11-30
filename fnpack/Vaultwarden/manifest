@@ -1,0 +1,16 @@
+appname=Vaultwarden
+version=${VERSION}
+display_name=Vaultwarden
+desc="""<p>🔑Vaultwarden 是一个使用 Rust 编写的非官方 Bitwarden 服务器实现，它与官方 Bitwarden 客户端兼容，对于不希望使用官方的占用大量资源的自托管部署而言，它是理想的选择。</p><p>⭐使用说明：应用强制https访问，建议使用nginx或者lucky反代并开启tls加密访问。</p>"""
+platform=${PLATFORM}
+source=thirdparty
+maintainer=dani-garcia
+maintainer_url=https://github.com/dani-garcia/vaultwarden
+distributor=shuangji66
+distributor_url=https://github.com/shuangji66/FnDepot
+ctl_stop=true
+desktop_uidir=ui
+desktop_applaunchname=Vaultwarden.Application
+checkport=false
+disable_authorization_path=false
+changelog=${CHANGELOG}

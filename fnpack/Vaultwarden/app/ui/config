@@ -1,0 +1,20 @@
+{
+  ".url": {
+    "Vaultwarden.Application": {
+      "noDisplay": false,
+      "allUsers": false,
+      "fileTypes": [],
+      "control": {
+        "accessPerm": "editable"
+      },
+      "protocol": "http",
+      "gatewayPrefix": "",
+      "gatewaySocket": "",
+      "title": "Vaultwarden",
+      "icon": "images/icon_{0}.png",
+      "type": "url",
+      "port": "${port}",
+      "url": ""
+    }
+  }
+}

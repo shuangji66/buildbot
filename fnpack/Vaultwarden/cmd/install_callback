@@ -1,0 +1,7 @@
+#!/bin/bash
+cd ${TRIM_APPDEST}
+tar -xf web.tar.gz
+rm -f web.tar.gz
+mkdir -p ${TRIM_PKGVAR}/data
+
+exit 0
