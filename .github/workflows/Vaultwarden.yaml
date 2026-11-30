@@ -1,0 +1,321 @@
+name: Build Vaultwarden and Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      manifest_version:
+        description: 'manifest 中的版本号（上游无独立发布版本号，手动指定，例如 1.37.5）'
+        required: true
+        type: string
+      changelog:
+        description: '更新日志（支持中文）'
+        required: true
+        type: string
+      publish:
+        description: '是否发布到 Fndepot Release'
+        required: false
+        type: boolean
+        default: true
+
+env:
+  APP_NAME: Vaultwarden
+  VW_REPO: dani-garcia/vaultwarden
+  VW_WORKFLOW: release.yml
+  VW_GLOB_AMD64: 'vaultwarden-*-linux-amd64-alpine'
+  VW_GLOB_ARM64: 'vaultwarden-*-linux-arm64-alpine'
+  WEB_REPO: dani-garcia/bw_web_builds
+  WEB_WORKFLOW: ci.yml
+  WEB_ARTIFACT: web-vault
+  FNPACK_VERSION: '1.2.3'
+
+jobs:
+  # ========== 第一步：解析上游构建物（两个架构必须来自同一个 run）==========
+  resolve:
+    name: 解析上游构建物
+    runs-on: ubuntu-24.04
+    outputs:
+      vw_run_id: ${{ steps.vw.outputs.run_id }}
+      vw_head_sha: ${{ steps.vw.outputs.head_sha }}
+      vw_source_version: ${{ steps.vw.outputs.source_version }}
+      vw_artifact_amd64: ${{ steps.vw.outputs.artifact_amd64 }}
+      vw_artifact_arm64: ${{ steps.vw.outputs.artifact_arm64 }}
+      web_run_id: ${{ steps.web.outputs.run_id }}
+      web_artifact: ${{ steps.web.outputs.artifact }}
+    steps:
+      - name: 解析 vaultwarden Release 构建物
+        id: vw
+        env:
+          GH_TOKEN: ${{ secrets.BUILDBOT }}
+          TARGET_VERSION: ${{ github.event.inputs.manifest_version }}
+        run: |
+          set -euo pipefail
+
+          # glob -> 正则（转义点，星号转 .*）
+          RE_AMD64="^$(printf '%s' "$VW_GLOB_AMD64" | sed -e 's/\./\\./g' -e 's/\*/.*/g')$"
+          RE_ARM64="^$(printf '%s' "$VW_GLOB_ARM64" | sed -e 's/\./\\./g' -e 's/\*/.*/g')$"
+
+          MATCH_RUN=""; MATCH_SHA=""; AMD=""; ARM=""
+          while read -r RID SHA; do
+            NAMES=$(gh api "repos/$VW_REPO/actions/runs/$RID/artifacts?per_page=100" \
+              --jq '.artifacts[] | select(.expired == false) | .name')
+            A=$(printf '%s\n' "$NAMES" | grep -E "$RE_AMD64" | head -n1 || true)
+            B=$(printf '%s\n' "$NAMES" | grep -E "$RE_ARM64" | head -n1 || true)
+            if [ -n "$A" ] && [ -n "$B" ]; then
+              MATCH_RUN="$RID"; MATCH_SHA="$SHA"; AMD="$A"; ARM="$B"
+              break
+            fi
+            echo "跳过 run $RID（commit $SHA）：amd64=[${A:-缺失}] arm64=[${B:-缺失}]"
+          done < <(gh api "repos/$VW_REPO/actions/workflows/$VW_WORKFLOW/runs?status=success&per_page=30" \
+                     --jq '.workflow_runs[] | "\(.id) \(.head_sha)"')
+
+          if [ -z "$MATCH_RUN" ]; then
+            echo "::error::最近 30 个成功的 vaultwarden Release 构建里，没有任何一个 run 同时包含未过期的 $VW_GLOB_AMD64 与 $VW_GLOB_ARM64"
+            exit 1
+          fi
+
+          SRC_VER="${AMD#vaultwarden-}"
+          SRC_VER="${SRC_VER%-linux-amd64-alpine}"
+          UPSTREAM_VER="${SRC_VER%%-*}"
+
+          echo "命中 run: $MATCH_RUN（commit $MATCH_SHA）"
+          echo "  amd64 artifact: $AMD"
+          echo "  arm64 artifact: $ARM"
+          echo "  上游构建版本: $SRC_VER"
+          if [ "$UPSTREAM_VER" != "$TARGET_VERSION" ]; then
+            echo "::warning::打包版本号 $TARGET_VERSION 与上游构建版本 $UPSTREAM_VER 不一致，请确认 fpk 版本号是否需要修正"
+          fi
+
+          {
+            echo "run_id=$MATCH_RUN"
+            echo "head_sha=$MATCH_SHA"
+            echo "source_version=$SRC_VER"
+            echo "artifact_amd64=$AMD"
+            echo "artifact_arm64=$ARM"
+          } >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### vaultwarden 上游构建"
+            echo ""
+            echo "| 项 | 值 |"
+            echo "| --- | --- |"
+            echo "| run | [$MATCH_RUN](https://github.com/$VW_REPO/actions/runs/$MATCH_RUN) |"
+            echo "| commit | \`$MATCH_SHA\` |"
+            echo "| 上游版本 | \`$SRC_VER\` |"
+            echo "| amd64 artifact | \`$AMD\` |"
+            echo "| arm64 artifact | \`$ARM\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 解析 bw_web_builds 的 web-vault 构建物
+        id: web
+        env:
+          GH_TOKEN: ${{ secrets.BUILDBOT }}
+        run: |
+          set -euo pipefail
+
+          MATCH_RUN=""; MATCH_SHA=""
+          while read -r RID SHA; do
+            NAME=$(gh api "repos/$WEB_REPO/actions/runs/$RID/artifacts?per_page=100" \
+              --jq --arg n "$WEB_ARTIFACT" \
+              '[.artifacts[] | select(.expired == false) | select(.name == $n) | .name] | first // empty')
+            if [ -n "$NAME" ]; then
+              MATCH_RUN="$RID"; MATCH_SHA="$SHA"
+              break
+            fi
+            echo "跳过 run $RID（commit $SHA）：没有未过期的 $WEB_ARTIFACT 构建物"
+          done < <(gh api "repos/$WEB_REPO/actions/workflows/$WEB_WORKFLOW/runs?status=success&per_page=15" \
+                     --jq '.workflow_runs[] | "\(.id) \(.head_sha)"')
+
+          if [ -z "$MATCH_RUN" ]; then
+            echo "::error::最近 15 个成功的 $WEB_REPO $WEB_WORKFLOW 构建里，都没有未过期的 $WEB_ARTIFACT 构建物"
+            exit 1
+          fi
+
+          echo "命中 web-vault run: $MATCH_RUN（commit $MATCH_SHA）"
+          echo "run_id=$MATCH_RUN" >> "$GITHUB_OUTPUT"
+          echo "artifact=$WEB_ARTIFACT" >> "$GITHUB_OUTPUT"
+
+          {
+            echo ""
+            echo "### web-vault 上游构建"
+            echo ""
+            echo "| 项 | 值 |"
+            echo "| --- | --- |"
+            echo "| run | [$MATCH_RUN](https://github.com/$WEB_REPO/actions/runs/$MATCH_RUN) |"
+            echo "| commit | \`$MATCH_SHA\` |"
+            echo "| artifact | \`$WEB_ARTIFACT\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ========== 第二步：双架构打包 ==========
+  build:
+    name: 打包 (${{ matrix.platform }})
+    needs: resolve
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            platform: x86
+            arch: amd64
+          - os: ubuntu-24.04-arm
+            platform: arm
+            arch: arm64
+    runs-on: ${{ matrix.os }}
+    outputs:
+      app_name: ${{ steps.set_vars.outputs.app_name }}
+      manifest_version: ${{ steps.set_vars.outputs.manifest_version }}
+      changelog: ${{ steps.set_vars.outputs.changelog }}
+    steps:
+      - name: 设置项目变量
+        id: set_vars
+        env:
+          CHANGELOG_INPUT: ${{ github.event.inputs.changelog }}
+        run: |
+          set -euo pipefail
+          echo "app_name=$APP_NAME" >> "$GITHUB_OUTPUT"
+          echo "manifest_version=${{ github.event.inputs.manifest_version }}" >> "$GITHUB_OUTPUT"
+          {
+            echo "changelog<<__CHANGELOG_EOF__"
+            printf '%s\n' "$CHANGELOG_INPUT"
+            echo "__CHANGELOG_EOF__"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: 检出 buildbot 仓库（包含 fnpack 模板）
+        uses: actions/checkout@v7
+        with:
+          path: buildbot_repo
+
+      - name: 下载 vaultwarden amd64-alpine 构建物
+        if: matrix.arch == 'amd64'
+        uses: actions/download-artifact@v7
+        with:
+          name: ${{ needs.resolve.outputs.vw_artifact_amd64 }}
+          path: vw-artifact
+          repository: dani-garcia/vaultwarden
+          run-id: ${{ needs.resolve.outputs.vw_run_id }}
+          github-token: ${{ secrets.BUILDBOT }}
+
+      - name: 下载 vaultwarden arm64-alpine 构建物
+        if: matrix.arch == 'arm64'
+        uses: actions/download-artifact@v7
+        with:
+          name: ${{ needs.resolve.outputs.vw_artifact_arm64 }}
+          path: vw-artifact
+          repository: dani-garcia/vaultwarden
+          run-id: ${{ needs.resolve.outputs.vw_run_id }}
+          github-token: ${{ secrets.BUILDBOT }}
+
+      - name: 下载 web-vault 构建物
+        uses: actions/download-artifact@v7
+        with:
+          name: ${{ needs.resolve.outputs.web_artifact }}
+          path: web-artifact
+          repository: dani-garcia/bw_web_builds
+          run-id: ${{ needs.resolve.outputs.web_run_id }}
+          github-token: ${{ secrets.BUILDBOT }}
+
+      - name: 准备 fnpack 工作区
+        run: |
+          set -euo pipefail
+          mkdir -p build_workspace
+          cp -r "buildbot_repo/fnpack/$APP_NAME" build_workspace/
+          if [ "${{ matrix.platform }}" = "x86" ]; then
+            FNPACK_BIN="fnpack-${FNPACK_VERSION}-linux-amd64"
+          else
+            FNPACK_BIN="fnpack-${FNPACK_VERSION}-linux-arm64"
+          fi
+          cp "buildbot_repo/fnpack/$FNPACK_BIN" build_workspace/fnpack
+          chmod +x build_workspace/fnpack
+
+      - name: 放置 vaultwarden 二进制到 app/bin
+        run: |
+          set -euo pipefail
+          SRC=$(find vw-artifact -maxdepth 3 -type f -name "vaultwarden-${{ matrix.arch }}" | head -n1)
+          if [ -z "$SRC" ]; then
+            echo "::error::构建物中没有找到 vaultwarden-${{ matrix.arch }}"
+            ls -R vw-artifact
+            exit 1
+          fi
+          DST="build_workspace/$APP_NAME/app/bin/vaultwarden"
+          mkdir -p "$(dirname "$DST")"
+          install -m 0755 "$SRC" "$DST"
+
+          echo "已放置：$DST"
+          ls -l "$DST"
+          file -b "$DST"
+
+          case "${{ matrix.arch }}" in
+            amd64) NEED='x86-64' ;;
+            arm64) NEED='aarch64' ;;
+          esac
+          if ! file -b "$DST" | grep -q "$NEED"; then
+            echo "::error::二进制架构不符（期望 $NEED）：$(file -b "$DST")"
+            exit 1
+          fi
+
+      - name: 放置 web-vault 前端到 app/
+        run: |
+          set -euo pipefail
+          SRC=$(find web-artifact -maxdepth 3 -type f -name "bw_web_vault.tar.gz" | head -n1)
+          if [ -z "$SRC" ]; then
+            echo "::error::构建物中没有找到 bw_web_vault.tar.gz"
+            ls -R web-artifact
+            exit 1
+          fi
+          DST="build_workspace/$APP_NAME/app/web.tar.gz"
+          cp "$SRC" "$DST"
+
+          echo "已放置：$DST"
+          ls -l "$DST"
+          tar -tzf "$DST" | head -n 5
+
+      - name: 修改 manifest 文件
+        run: |
+          set -euo pipefail
+          MANIFEST_PATH="build_workspace/$APP_NAME/manifest"
+          if [ ! -f "$MANIFEST_PATH" ]; then
+            echo "::error::manifest 文件不存在于 $MANIFEST_PATH"
+            exit 1
+          fi
+          MANIFEST_VERSION="${{ github.event.inputs.manifest_version }}"
+          CHANGELOG="${{ steps.set_vars.outputs.changelog }}"
+          ESCAPED_CHANGELOG=$(printf '%s' "$CHANGELOG" | jq -sRr @json)
+          sed -i "s/\${VERSION}/$MANIFEST_VERSION/g" "$MANIFEST_PATH"
+          sed -i "s/\${CHANGELOG}/$ESCAPED_CHANGELOG/g" "$MANIFEST_PATH"
+          sed -i "s/\${PLATFORM}/${{ matrix.platform }}/g" "$MANIFEST_PATH"
+          echo "manifest 修改后的内容："
+          cat "$MANIFEST_PATH"
+
+      - name: 执行 fnpack 打包
+        run: |
+          set -euo pipefail
+          cd build_workspace
+          ./fnpack build "$APP_NAME"
+          FPK_FILE=$(ls *.fpk | head -n 1)
+          if [ -z "$FPK_FILE" ]; then
+            echo "::error::未找到生成的 fpk 文件"
+            exit 1
+          fi
+          FINAL_NAME="$APP_NAME-${{ github.event.inputs.manifest_version }}-${{ matrix.platform }}.fpk"
+          mv "$FPK_FILE" "$FINAL_NAME"
+          echo "打包完成，生成文件：$FINAL_NAME"
+          ls -la ./*.fpk
+
+      - name: 上传 fpk 文件作为 Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: fpk-${{ matrix.platform }}
+          path: build_workspace/*.fpk
+          if-no-files-found: error
+
+  # ========== 第三步：调用通用多架构发布 ==========
+  publish:
+    name: 发布到 Fndepot Release（调用通用多架构发布工作流）
+    needs: build
+    if: always() && needs.build.result == 'success' && github.event.inputs.publish == 'true'
+    uses: ./.github/workflows/Publish-x86-arm.yaml
+    with:
+      app_name: ${{ needs.build.outputs.app_name }}
+      manifest_version: ${{ needs.build.outputs.manifest_version }}
+      changelog: ${{ needs.build.outputs.changelog }}
+      artifact_pattern: 'fpk-*'   # 匹配 fpk-x86 和 fpk-arm
+    secrets:
+      BUILDBOT: ${{ secrets.BUILDBOT }}
