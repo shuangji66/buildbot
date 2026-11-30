@@ -116,8 +116,8 @@ jobs:
           MATCH_RUN=""; MATCH_SHA=""
           while read -r RID SHA; do
             NAME=$(gh api "repos/$WEB_REPO/actions/runs/$RID/artifacts?per_page=100" \
-              --jq --arg n "$WEB_ARTIFACT" \
-              '[.artifacts[] | select(.expired == false) | select(.name == $n) | .name] | first // empty')
+              | jq -r --arg n "$WEB_ARTIFACT" \
+                'first((.artifacts // [])[] | select(.expired == false and .name == $n) | .name) // empty')
             if [ -n "$NAME" ]; then
               MATCH_RUN="$RID"; MATCH_SHA="$SHA"
               break
