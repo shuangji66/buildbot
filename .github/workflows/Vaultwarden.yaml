@@ -266,7 +266,6 @@ jobs:
 
           echo "已放置：$DST"
           ls -l "$DST"
-          tar -tzf "$DST" | head -n 5
 
       - name: 修改 manifest 文件
         run: |
