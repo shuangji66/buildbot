@@ -312,7 +312,7 @@ jobs:
     name: 发布到 Fndepot Release（调用通用多架构发布工作流）
     needs: build
     if: always() && needs.build.result == 'success' && github.event.inputs.publish == 'true'
-    uses: ./.github/workflows/Publish-x86-arm.yaml
+    uses: ./.github/workflows/Publish.yaml
     with:
       app_name: ${{ needs.build.outputs.app_name }}
       manifest_version: ${{ needs.build.outputs.manifest_version }}
