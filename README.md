@@ -25,19 +25,19 @@ buildbot/
 │   │   ├── wizard/              # 安装/升级/卸载向导
 │   │   ├── app/                 # 应用本体、UI、server
 │   │   └── ICON*.PNG            # 应用图标
-│   ├── fnpack-1.2.3-linux-amd64 # fnpack 打包工具二进制（版本随模板演进）
-│   └── fnpack-1.2.3-linux-arm64
+│   ├── fnpack-1.3.3-linux-amd64 # fnpack 打包工具二进制（版本随模板演进）
+│   └── fnpack-1.3.3-linux-arm64
 ├── README.md                    # 本文件
 └── LICENSE
 ```
 
-> 术语提醒：目录名 `fnpack/` 是打包工具的“业务名”，里面还装着同名 CLI 二进制 `fnpack-1.2.3-linux-*`；两者同名但无冲突——模板放在 `fnpack/<App>/`，工具放在 `fnpack/fnpack-*`。
+> 术语提醒：目录名 `fnpack/` 是打包工具的“业务名”，里面还装着同名 CLI 二进制 `fnpack-1.3.3-linux-*`；两者同名但无冲突——模板放在 `fnpack/<App>/`，工具放在 `fnpack/fnpack-*`。
 
 ---
 
 ## ⚙️ fnpack 打包工具
 
-工作流用 `buildbot_repo/fnpack/fnpack-1.2.3-linux-{amd64,arm64}` 编译打包。
+工作流用 `buildbot_repo/fnpack/fnpack-1.3.3-linux-{amd64,arm64}` 编译打包。
 
 ```bash
 ./fnpack --help
@@ -45,7 +45,7 @@ buildbot/
 ./fnpack build <AppName> -d <目录>                    # 打出一个 .fpk
 ```
 
-重点：**工作流中所有 `fnpack-1.2.x` 引用必须与仓库内实际的 fnpack 二进制版本保持一致**。升级 fnpack 时，要在**所有** `.yaml` 里同步改版本号，并替换 `fnpack/fnpack-*` 二进制，避免引用不存在的资产。
+重点：**工作流中所有 `fnpack-1.3.x` 引用必须与仓库内实际的 fnpack 二进制版本保持一致**。升级 fnpack 时，要在**所有** `.yaml` 里同步改版本号，并替换 `fnpack/fnpack-*` 二进制，避免引用不存在的资产。
 
 ---
 
@@ -59,9 +59,10 @@ buildbot/
 4. **矩阵构建**（`ubuntu-24.04` → x86，`ubuntu-24.04-arm` → arm）：
    - 下载上游源码/二进制（或先在容器里编译），按需 `strip`；
    - 检出本工作区，把 `fnpack/<App>` 模板复制进构建目录；
-   - `cp fnpack/fnpack-1.2.3-linux-$ARCH build_workspace/fnpack && chmod +x`；
+   - `cp fnpack/fnpack-1.3.3-linux-$ARCH build_workspace/fnpack && chmod +x`；
+   - 用 `secrets.BUILDBOT` 从私有仓库 `shuangji66/fnpack-key` 拉取 `developer.key` / `developer.crt`；
    - `sed` 把 manifest / wizard 里的 `${VERSION}` `${CHANGELOG}` `${MANIFEST_VERSION}` `${PLATFORM}` 占位符替换成真实值；
-   - `./fnpack build <App>` 生成 `.fpk`，重命名为 `<App>-<manifest_version>-<platform>.fpk`；
+   - `./fnpack build <App> --key <key> --cert <crt>` 签名生成 `.fpk`，重命名为 `<App>-<manifest_version>-<platform>.fpk`；
    - 上传为 artifact（`fpk-x86` / `fpk-arm`）。
 5. **输出共享**：`build` job 通过 `outputs` 把 `app_name`、`manifest_version`、`changelog` 传给发布 job。
 6. **Publish job**：`needs: build` + `if: inputs.publish == 'true'`，`uses: ./.github/workflows/Publish.yaml` 复用发布逻辑——下载两个架构 artifact，`gh release` 创建/更新 Fndepot Release 并上传 `.fpk`，然后调用 `gh api` 解析各架构资产 digest/size，用 `jq` 写回 `fnpack.json` 的 `releases`。
@@ -98,7 +99,7 @@ buildbot/
 mkdir -p build_workspace && cp -r fnpack/<App> build_workspace/
 
 # 2) 放入 fnpack 工具（版本必须与工作流一致）
-cp fnpack/fnpack-1.2.3-linux-amd64 build_workspace/fnpack
+cp fnpack/fnpack-1.3.3-linux-amd64 build_workspace/fnpack
 chmod +x build_workspace/fnpack
 
 # 3) 注入占位符（示例，实际按各应用 manifest 定义）

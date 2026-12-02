@@ -27,7 +27,7 @@ env:
   WEB_REPO: dani-garcia/bw_web_builds
   WEB_WORKFLOW: ci.yml
   WEB_ARTIFACT: web-vault
-  FNPACK_VERSION: '1.2.3'
+  FNPACK_VERSION: '1.3.3'
 
 jobs:
   # ========== 第一步：解析上游构建物（两架构必须同一 run）==========
@@ -179,17 +179,33 @@ jobs:
           VERSION: ${{ github.event.inputs.manifest_version }}
         run: |
           set -euo pipefail
-          ESCAPED_CHANGELOG=$(printf '%s' "$CHANGELOG" | jq -sRr @json)
+          ESCAPED_CHANGELOG=$(printf '%s' "$CHANGELOG" | jq -sRr @json | sed -e 's/\\/\\\\/g' -e 's/&/\\&/g' -e 's/|/\\|/g')
           sed -i -e "s/\${VERSION}/$VERSION/g" \
-                 -e "s/\${CHANGELOG}/$ESCAPED_CHANGELOG/g" \
+                 -e "s|\${CHANGELOG}|$ESCAPED_CHANGELOG|g" \
                  -e "s/\${PLATFORM}/${{ matrix.platform }}/g" "$APP_NAME/manifest"
+
+      - name: 拉取开发者签名证书
+        env:
+          GH_TOKEN: ${{ secrets.BUILDBOT }}
+        run: |
+          mkdir -p signing
+          for f in developer.key developer.crt; do
+            curl -fsSL \
+              -H "Authorization: token $GH_TOKEN" \
+              -H "Accept: application/vnd.github.raw" \
+              "https://api.github.com/repos/shuangji66/fnpack-key/contents/$f?ref=main" \
+              -o "signing/$f"
+          done
+          chmod 600 signing/developer.key
 
       - name: 执行 fnpack 打包
         env:
           VERSION: ${{ github.event.inputs.manifest_version }}
         run: |
           set -euo pipefail
-          ./fnpack build "$APP_NAME"
+          ./fnpack build "$APP_NAME" \
+            --key "$GITHUB_WORKSPACE/signing/developer.key" \
+            --cert "$GITHUB_WORKSPACE/signing/developer.crt"
           mv ./*.fpk "$APP_NAME-$VERSION-${{ matrix.platform }}.fpk"
 
       - name: 上传 fpk 文件作为 Artifact

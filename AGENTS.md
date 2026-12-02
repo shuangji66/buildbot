@@ -8,21 +8,21 @@
 
 ### 1. fnpack 版本必须全仓一致，且与随附二进制一致
 
-仓库把 fnpack 打包工具**以二进制白盒形式**放在 `fnpack/fnpack-1.2.3-linux-{amd64,arm64}`。工作流通过 `FNPACK_BIN` 变量引用它并 `cp ... build_workspace/fnpack`。
+仓库把 fnpack 打包工具**以二进制白盒形式**放在 `fnpack/fnpack-1.3.3-linux-{amd64,arm64}`。工作流通过 `FNPACK_BIN` 变量引用它并 `cp ... build_workspace/fnpack`。
 
 - 改版本号 = **改工具 + 改所有引用**，一个都不能漏。
-- 当前锁定版本：**1.2.3**（随附 `fnpack-1.2.3-linux-amd64` / `fnpack-1.2.3-linux-arm64`）。
+- 当前锁定版本：**1.3.3**（随附 `fnpack-1.3.3-linux-amd64` / `fnpack-1.3.3-linux-arm64`）。
 - 升级时用脚本全仓替换并核对，例如：
   ```bash
-  # 把 1.2.3 → 新版本（仅示例，勿照抄执行）
-  grep -rl "fnpack-1.2.3" .github/workflows/ | xargs sed -i 's/fnpack-1\.2\.3/fnpack-1.2.x/g'
+  # 把 1.3.3 → 新版本（仅示例，勿照抄执行）
+  grep -rl "fnpack-1.3.3" .github/workflows/ | xargs sed -i 's/fnpack-1\.3\.3/fnpack-1.3.x/g'
   ```
   同时**必须**上传对应的新架构二进制到 `fnpack/`，并更新 `.github/workflows/Manual-Publish.yaml` 里对 `FNPACK_BIN` 的判断（如需）。
 - 检查命令（提交前跑）：
   ```bash
   # 不应再有旧版本残留；新旧版本出现次数应一致
-  grep -rn "fnpack-1.2.1\|fnpack-1.2.2" . --include="*.yaml" || echo "OK: 无旧版本残留"
-  ls fnpack/fnpack-1.2.3-linux-*
+  grep -rn "fnpack-1\.2\." . --include="*.yaml" || echo "OK: 无旧版本残留"
+  ls fnpack/fnpack-1.3.3-linux-*
   ```
 
 ### 2. 占位符用 `${XXX}`，替换时转义成 `\${XXX}`
@@ -40,7 +40,7 @@
 | 平台标识 | `x86` / `arm`（从 runner `ubuntu-24.04` / `-arm` 推导） | `PLATFORM=x86` |
 | 架构标识 | `amd64` / `arm64` | 矩阵 `os` 决定 |
 | 打包产物 | `<App>-<Vers>-<platform>.fpk` | `9router-1.2.0-x86.fpk` |
-| fnpack 工具 | `fnpack/fnpack-1.2.3-linux-<amd64\|arm64>` | `fnpack-1.2.3-linux-arm64` |
+| fnpack 工具 | `fnpack/fnpack-1.3.3-linux-<amd64\|arm64>` | `fnpack-1.3.3-linux-arm64` |
 
 ---
 
@@ -54,6 +54,7 @@
    - `workflow_dispatch` 的 `inputs`（含 `version` / `manifest_version` / `changelog` / `publish`）；
    - `set_vars`：应用名、下载 URL 模板、二进制名、占位符数量；
    - 架构→平台映射；manifest 的 `sed` 替换；`fnpack build <App>` 的调用。
+   - 签名：保留“拉取开发者签名证书”步骤，`fnpack build` 必须带 `--key` / `--cert`。
 3. 骨架和注释**保持和现有工作流一致**（中文描述、`✅/❌/⚠️/ℹ️/🔄` 前缀、jq 写法），让整个仓库可 diff。
 4. 应用模板的 `manifest` 里 `platform=${PLATFORM}`、`changelog=${CHANGELOG}`、`version=${VERSION}` 占位符**必须保留**，构建时由工作流填充。
 
