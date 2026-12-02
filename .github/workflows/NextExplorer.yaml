@@ -18,6 +18,7 @@ on:
         description: '更新日志（支持中文）'
         required: true
         type: string
+        default: '更新上游版本'
       baseurl:
         description: '应用挂载子路径（须与飞牛网关一致，例如 /app/NextExplorer）'
         required: true
