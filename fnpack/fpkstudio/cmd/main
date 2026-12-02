@@ -1,4 +1,5 @@
 #!/bin/bash
+export HOME="${TRIM_PKGVAR}"
 export FPKSTUDIO_DATA_DIR="${TRIM_PKGVAR}"
 export FPKSTUDIO_SOCKET="${TRIM_APPDEST}/app.sock"
 export FPKSTUDIO_BASE_URL="/app/fpkstudio"
