@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: '上游版本号（例如 24.22.3，不带 v）'
+        description: '上游版本号（例如 24.23.0，不带 v）'
         required: true
         type: string
       manifest_version:
