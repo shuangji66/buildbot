@@ -32,39 +32,30 @@ start_process() {
 }
 
 stop_process() {
-    log_msg "Stopping process ..."
+    log_msg "Stopping process..."
 
-    if [ -r "${PID_FILE}" ]; then
-        pid=$(head -n 1 "${PID_FILE}" | tr -d '[:space:]')
-        
-        log_msg "pid=${pid}"
-        if ! check_process "${pid}"; then
-            # process not exist, delete pidfile
-            rm -f "${PID_FILE}"
-            log_msg "remove pid file 1"
-            return
+    # 发送 SIGTERM 信号，请求进程优雅关闭
+    log_msg "正在请求 'MainThread' 进程关闭..."
+    pkill -TERM -u mi-paiai -x "MainThread"
+
+    # 循环等待，直到 'MainThread' 进程都不再存在
+    while pgrep -u mi-paiai -x "MainThread" > /dev/null; do
+        # 检查哪个进程还在运行，并打印相应日志
+        if pgrep -u mi-paiai -x "MainThread" > /dev/null; then
+            log_msg "进程 'MainThread' 仍在运行，等待中..."
         fi
+        sleep 1
+    done
+    
+    log_msg "进程 'MainThread' 均已成功关闭。"
 
-        log_msg "send TERM signal to PID:${pid}..."
-        kill -TERM ${pid} >> ${LOG_FILE} 2>&1
-
-        local count=0
-        while check_process "${pid}" && [ $count -lt 10 ]; do
-            sleep 1
-            count=$((count + 1))
-            log_msg "waiting process terminal... (${count}s/10s)"
-        done
-
-        if check_process "${pid}"; then
-            log_msg "send KILL signal to PID:${pid}..."
-            kill -KILL "${pid}"
-            sleep 1
-            rm -f "${PID_FILE}"
-        else
-            log_msg "process killed... "
-        fi
+    # 清理 PID 文件
+    if [ -f "${PID_FILE}" ]; then
+        rm -f "${PID_FILE}"
+        log_msg "已删除 PID 文件: ${PID_FILE}"
     fi
 
+    log_msg "mi-paiai 进程已停止"
     return 0
 }
 
