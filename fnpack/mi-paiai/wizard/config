@@ -3,68 +3,62 @@
     "stepTitle": "欢迎使用",
     "items": [
       {
-        "type": "text",
         "field": "port",
+        "initValue": "36528",
         "label": "端口",
-        "rules": [],
-        "options": [],
-        "initValue": "36528"
+        "type": "text"
       },
       {
-        "type": "text",
         "field": "admin",
+        "initValue": "admin",
         "label": "管理用户",
         "rules": [
           {
-            "required": true,
-            "message": "请输入内容"
+            "message": "请输入内容",
+            "required": true
           },
           {
-            "min": 3,
             "max": 10,
-            "message": ""
+            "message": "管理用户",
+            "min": 3
           }
         ],
-        "options": [],
-        "initValue": "admin"
+        "type": "text"
       },
       {
-        "type": "password",
         "field": "password",
+        "helpText": "12-32位",
         "label": "管理密码",
         "rules": [
           {
-            "required": true,
-            "message": "请输入内容"
+            "message": "请输入内容",
+            "required": true
           },
           {
-            "min": 12,
             "max": 32,
-            "message": "12-32位"
+            "message": "12-32位",
+            "min": 12
           }
         ],
-        "options": [],
-        "helpText": "",
-        "initValue": ""
+        "type": "password"
       },
       {
-        "type": "text",
         "field": "secret",
-        "label": "密钥",
+        "helpText": "任意字母、数字，32-128位",
+        "initValue": "woaifeiniufeiniuaiwowoaifeiniufeiniuaiwo",
+        "label": "加密密钥",
         "rules": [
           {
-            "required": true,
-            "message": "请输入内容"
+            "message": "请输入内容",
+            "required": true
           },
           {
-            "min": 32,
             "max": 128,
-            "message": "32-128位"
+            "message": "32-128位",
+            "min": 32
           }
         ],
-        "options": [],
-        "helpText": "",
-        "initValue": ""
+        "type": "text"
       }
     ]
   }
