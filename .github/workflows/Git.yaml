@@ -4,14 +4,14 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Git 上游版本号（例如 2.56.0）'
+        description: 'Git 上游版本号（例如 2.56.1）'
         required: true
         type: string
       lfs_version:
         description: 'git-lfs 版本号（不带 v）'
         required: false
         type: string
-        default: '3.8.0'
+        default: '3.8.1'
       manifest_version:
         description: 'manifest 中的版本号（留空则与 Git 上游版本号一致）'
         required: false
