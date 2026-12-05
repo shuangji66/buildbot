@@ -3,6 +3,7 @@ export PATH=/var/apps/nodejs_v24/target/bin:$PATH
 export PATH=${TRIM_APPDEST}/server/bin:$PATH
 export HOME="${TRIM_PKGVAR}"
 export INITIAL_PASSWORD="123456"
+export npm_config_registry=https://registry.npmmirror.com
 LOG_FILE="${TRIM_PKGVAR}/info.log"
 PID_FILE="${TRIM_PKGVAR}/app.pid"
 
