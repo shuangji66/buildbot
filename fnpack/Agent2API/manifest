@@ -1,7 +1,7 @@
 appname=Agent2API
 version=${VERSION}
 display_name=Agent2API
-desc="""<p>🤖把多家 AI 桌面客户端的登录态包装成本地 OpenAI 兼容 API 网关。</p>"""
+desc=<p>🤖本地 AI 路由网关 + Agent 客户端接管：复用各家客户端登录态，一个 base_url 调用 50+ 家模型额度，统一 OpenAI / Anthropic / 生图接口，多账号选路、签到、余额与请求报表一体管理。</p>
 platform=${PLATFORM}
 source=thirdparty
 maintainer=aimod-cc
