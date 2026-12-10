@@ -1,7 +1,7 @@
 appname=git
 version=${VERSION}
-display_name=git
-desc="""git是一个快速、可扩展的分布式版本控制系统，它具有异常丰富的命令集，既提供高级操作，也允许完全访问内部结构"""
+display_name=Git
+desc=Git是一个快速、可扩展的分布式版本控制系统，它具有异常丰富的命令集，既提供高级操作，也允许完全访问内部结构。
 platform=${PLATFORM}
 source=thirdparty
 maintainer=git
