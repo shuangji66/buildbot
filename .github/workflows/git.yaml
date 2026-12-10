@@ -1,10 +1,10 @@
-name: Build Git and Release
+name: Build git and Release
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Git 上游版本号（例如 2.56.1）'
+        description: 'git 上游版本号（例如 2.56.1）'
         required: true
         type: string
       lfs_version:
@@ -13,7 +13,7 @@ on:
         type: string
         default: '3.8.1'
       manifest_version:
-        description: 'manifest 中的版本号（留空则与 Git 上游版本号一致）'
+        description: 'manifest 中的版本号（留空则与 git 上游版本号一致）'
         required: false
         type: string
         default: ''
@@ -44,10 +44,10 @@ jobs:
       - name: 设置项目变量
         id: set_vars
         run: |
-          APP_NAME="Git"
+          APP_NAME="git"
           VERSION="${{ github.event.inputs.version }}"
           MANIFEST_VERSION="${{ github.event.inputs.manifest_version }}"
-          # 未填写 manifest_version 时，回退使用 Git 上游版本号
+          # 未填写 manifest_version 时，回退使用 git 上游版本号
           if [ -z "$MANIFEST_VERSION" ]; then
             MANIFEST_VERSION="$VERSION"
           fi
@@ -56,7 +56,7 @@ jobs:
           echo "upstream_version=$VERSION" >> $GITHUB_OUTPUT
           echo "manifest_version=$MANIFEST_VERSION" >> $GITHUB_OUTPUT
           echo "changelog=$CHANGELOG" >> $GITHUB_OUTPUT
-          echo "Git 上游版本: $VERSION"
+          echo "git 上游版本: $VERSION"
           echo "manifest 版本: $MANIFEST_VERSION"
 
       - name: 确定架构和平台标识（用于 fnpack）
@@ -84,17 +84,17 @@ jobs:
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
           echo "$HOME/.cargo/bin" >> $GITHUB_PATH
 
-      - name: 下载并解压 Git 源码
+      - name: 下载并解压 git 源码
         run: |
           VERSION="${{ steps.set_vars.outputs.upstream_version }}"
           wget "https://www.kernel.org/pub/software/scm/git/git-${VERSION}.tar.gz"
           tar -xzf "git-${VERSION}.tar.gz"
           mv "git-${VERSION}" git-src
 
-      - name: 配置、编译、安装到 /var/apps/Git/target
+      - name: 配置、编译、安装到 /var/apps/git/target
         working-directory: ./git-src
         run: |
-          ./configure --prefix=/var/apps/Git/target
+          ./configure --prefix=/var/apps/git/target
           make -j$(nproc)
           make strip install
 
@@ -107,10 +107,10 @@ jobs:
           echo "下载地址: $LFS_URL"
           wget "$LFS_URL" -O git-lfs.tar.gz
           tar -xzf git-lfs.tar.gz
-          find . -name "git-lfs" -type f -executable | head -1 | xargs -I {} cp {} /var/apps/Git/target/bin/
-          chmod +x /var/apps/Git/target/bin/git-lfs
-          echo "git-lfs 已安装到 /var/apps/Git/target/bin"
-          ls -la /var/apps/Git/target/bin/
+          find . -name "git-lfs" -type f -executable | head -1 | xargs -I {} cp {} /var/apps/git/target/bin/
+          chmod +x /var/apps/git/target/bin/git-lfs
+          echo "git-lfs 已安装到 /var/apps/git/target/bin"
+          ls -la /var/apps/git/target/bin/
       # ============================================
 
       - name: 安装 git（容器内使用 actions/checkout 需要）
@@ -135,12 +135,12 @@ jobs:
           chmod +x build_workspace/fnpack
 
       # ========== 将编译产物压缩为 app.tar.xz 并复制到 app 目录 ==========
-      - name: 将编译好的 Git 及 git-lfs 压缩为 app.tar.xz
+      - name: 将编译好的 git 及 git-lfs 压缩为 app.tar.xz
         run: |
           APP_DIR="build_workspace/${{ steps.set_vars.outputs.app_name }}/app"
           mkdir -p "$APP_DIR"
           # 进入 target 目录，归档当前目录的全部内容（含子目录与文件），避免顶层多出 target/ 或 app/ 目录
-          tar -cJf "$APP_DIR/app.tar.xz" -C /var/apps/Git/target .
+          tar -cJf "$APP_DIR/app.tar.xz" -C /var/apps/git/target .
           echo "压缩完成，app 目录内容："
           ls -la "$APP_DIR"
           echo "app.tar.xz 内容预览（前 20 项）："

@@ -47,7 +47,7 @@
 ## 🏗️ 新增/复制一个应用的流水线（照葫芦画瓢）
 
 1. 复制**最像的现有工作流**（不要从零写）：
-   - Go/静态工具：参照 `Git.yaml` → `Build-Nginx.yaml`（会 `strip`）；
+   - Go/静态工具：参照 `git.yaml` → `Build-Nginx.yaml`（会 `strip`）；
    - Docker/脚本类：参照 `Publish.yaml` 调用方；
    - 上游带 .fpk 资产：参照 `Manual-Publish.yaml` 的资产解析段。
 2. 只改这些（保持骨架/顺序/中文注释风格不变）：
