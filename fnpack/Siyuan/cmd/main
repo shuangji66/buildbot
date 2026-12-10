@@ -9,7 +9,7 @@ LOG_FILE="${TRIM_PKGVAR}/info.log"
 PID_FILE="${TRIM_PKGVAR}/app.pid"
 
 # write the command to start your program here 
-CMD="${TRIM_APPDEST}/server/kernel serve --port $port"
+CMD="${TRIM_APPDEST}/server/kernel serve --port $port --home-dir ${TRIM_PKGVAR}"
 
 log_msg() {
     echo "$(date '+%Y-%m-%d %H:%M:%S') - $1" >> ${LOG_FILE}
