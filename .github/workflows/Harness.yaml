@@ -12,8 +12,12 @@ on:
         required: false
         type: string
         default: ''
-      changelog:
-        description: '更新日志（支持中文）'
+      changelog_zh:
+        description: '更新日志（中文，写入 i18n/zh-CN 的 ${CHANGELOG_ZH}）'
+        required: true
+        type: string
+      changelog_en:
+        description: '更新日志（英文，写入 i18n/en-US 的 ${CHANGELOG_EN}）'
         required: true
         type: string
       publish:
@@ -37,10 +41,14 @@ jobs:
     outputs:
       app_name: ${{ steps.set_vars.outputs.app_name }}
       manifest_version: ${{ steps.set_vars.outputs.manifest_version }}
-      changelog: ${{ steps.set_vars.outputs.changelog }}
+      changelog_zh: ${{ steps.set_vars.outputs.changelog_zh }}
     steps:
       - name: 设置项目变量
         id: set_vars
+        env:
+          # 更新日志是自由文本，走 env 传入避免引号等字符破坏 shell 语法
+          INPUT_CHANGELOG_ZH: ${{ github.event.inputs.changelog_zh }}
+          INPUT_CHANGELOG_EN: ${{ github.event.inputs.changelog_en }}
         run: |
           APP_NAME="Harness"
           HARNESS_VERSION="${{ github.event.inputs.harness_version }}"
@@ -49,13 +57,24 @@ jobs:
           if [ -z "$MANIFEST_VERSION" ]; then
             MANIFEST_VERSION="$HARNESS_VERSION"
           fi
-          CHANGELOG="${{ github.event.inputs.changelog }}"
+          CHANGELOG_ZH="$INPUT_CHANGELOG_ZH"
+          CHANGELOG_EN="$INPUT_CHANGELOG_EN"
           echo "app_name=$APP_NAME" >> $GITHUB_OUTPUT
           echo "harness_version=$HARNESS_VERSION" >> $GITHUB_OUTPUT
           echo "manifest_version=$MANIFEST_VERSION" >> $GITHUB_OUTPUT
-          echo "changelog=$CHANGELOG" >> $GITHUB_OUTPUT
+          # 更新日志可能含换行，用 heredoc 形式写入避免 output 格式损坏
+          {
+            echo "changelog_zh<<CHANGELOG_ZH_EOF"
+            echo "$CHANGELOG_ZH"
+            echo "CHANGELOG_ZH_EOF"
+            echo "changelog_en<<CHANGELOG_EN_EOF"
+            echo "$CHANGELOG_EN"
+            echo "CHANGELOG_EN_EOF"
+          } >> $GITHUB_OUTPUT
           echo "注入版本: $HARNESS_VERSION"
           echo "manifest 版本: $MANIFEST_VERSION"
+          echo "中文更新日志: $CHANGELOG_ZH"
+          echo "英文更新日志: $CHANGELOG_EN"
 
       - name: 安装 Node.js 24
         uses: actions/setup-node@v7
@@ -121,21 +140,46 @@ jobs:
           ls -la build_workspace/Harness/app/
           ls -la build_workspace/Harness/app/bin/
 
-      - name: 修改 manifest 文件
+      - name: 修改 manifest 与 i18n 更新日志
+        env:
+          CHANGELOG_ZH: ${{ steps.set_vars.outputs.changelog_zh }}
+          CHANGELOG_EN: ${{ steps.set_vars.outputs.changelog_en }}
         run: |
           MANIFEST_PATH="build_workspace/Harness/manifest"
+          I18N_ZH_PATH="build_workspace/Harness/i18n/zh-CN"
+          I18N_EN_PATH="build_workspace/Harness/i18n/en-US"
           if [ ! -f "$MANIFEST_PATH" ]; then
             echo "错误：manifest 文件不存在于 $MANIFEST_PATH"
             exit 1
           fi
+          for f in "$I18N_ZH_PATH" "$I18N_EN_PATH"; do
+            if [ ! -f "$f" ]; then
+              echo "错误：i18n 文件不存在于 $f"
+              exit 1
+            fi
+          done
+          if [ -z "$CHANGELOG_ZH" ] || [ -z "$CHANGELOG_EN" ]; then
+            echo "错误：中文与英文更新日志都不能为空"
+            exit 1
+          fi
           MANIFEST_VERSION="${{ steps.set_vars.outputs.manifest_version }}"
-          CHANGELOG="${{ steps.set_vars.outputs.changelog }}"
-          ESCAPED_CHANGELOG=$(printf '%s' "$CHANGELOG" | jq -sRr @json | sed -e 's/\\/\\\\/g' -e 's/&/\\&/g' -e 's/|/\\|/g')
+          # i18n 里的更新日志本身带引号，转义后要去掉 jq 输出的外层引号再填入
+          ESCAPED_CHANGELOG_ZH=$(printf '%s' "$CHANGELOG_ZH" | jq -sRr @json | sed -e 's/^"//' -e 's/"$//' -e 's/\\/\\\\/g' -e 's/&/\\&/g' -e 's/|/\\|/g')
+          ESCAPED_CHANGELOG_EN=$(printf '%s' "$CHANGELOG_EN" | jq -sRr @json | sed -e 's/^"//' -e 's/"$//' -e 's/\\/\\\\/g' -e 's/&/\\&/g' -e 's/|/\\|/g')
           sed -i "s/\${VERSION}/$MANIFEST_VERSION/g" "$MANIFEST_PATH"
-          sed -i "s|\${CHANGELOG}|$ESCAPED_CHANGELOG|g" "$MANIFEST_PATH"
           sed -i "s/\${PLATFORM}/${{ matrix.platform }}/g" "$MANIFEST_PATH"
+          sed -i "s|\${CHANGELOG_ZH}|$ESCAPED_CHANGELOG_ZH|g" "$I18N_ZH_PATH"
+          sed -i "s|\${CHANGELOG_EN}|$ESCAPED_CHANGELOG_EN|g" "$I18N_EN_PATH"
+          if grep -qF -e '${CHANGELOG_ZH}' -e '${CHANGELOG_EN}' "$I18N_ZH_PATH" "$I18N_EN_PATH"; then
+            echo "错误：i18n 中的更新日志占位符未被替换"
+            exit 1
+          fi
           echo "manifest 修改后的内容："
           cat "$MANIFEST_PATH"
+          echo "i18n/zh-CN 修改后的内容："
+          cat "$I18N_ZH_PATH"
+          echo "i18n/en-US 修改后的内容："
+          cat "$I18N_EN_PATH"
 
       - name: 拉取开发者签名证书
         env:
@@ -184,6 +228,6 @@ jobs:
     with:
       app_name: ${{ needs.build.outputs.app_name }}
       manifest_version: ${{ needs.build.outputs.manifest_version }}
-      changelog: ${{ needs.build.outputs.changelog }}
+      changelog: ${{ needs.build.outputs.changelog_zh }}
     secrets:
       BUILDBOT: ${{ secrets.BUILDBOT }}
