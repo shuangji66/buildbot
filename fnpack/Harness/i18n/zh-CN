@@ -4,7 +4,6 @@ changelog="${CHANGELOG_ZH}"
 
 [entry]
 control_title="Harness控制台"
-dsh_title="DeepSeek Harness"
 
 [wizard]
 uninstall_stepTitle="确认卸载"
