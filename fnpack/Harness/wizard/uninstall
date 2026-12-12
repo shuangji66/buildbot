@@ -1,32 +1,32 @@
 [
   {
-    "stepTitle": "确认卸载",
+    "stepTitle": "${wizard.uninstall_stepTitle}",
     "items": [
       {
         "type": "tips",
         "field": "wizard_default",
-        "label": "示例项",
+        "label": "${wizard.uninstall_tips_label}",
         "rules": [],
         "options": [],
-        "helpText": "您即将卸载此应用。请选择如何处理应用数据："
+        "helpText": "${wizard.uninstall_item1_helpText}"
       },
       {
         "type": "radio",
         "field": "wizard_data_action",
-        "label": "数据保留选项",
+        "label": "${wizard.uninstall_item1_label}",
         "rules": [
           {
             "required": true,
-            "message": "请选择数据保留选项"
+            "message": "${wizard.uninstall_item1_rules}"
           }
         ],
         "options": [
           {
-            "label": "保留数据（推荐）- 将来重新安装时可恢复",
+            "label": "${wizard.uninstall_item1_options1}",
             "value": "keep"
           },
           {
-            "label": "删除所有数据 - 此操作不可恢复！",
+            "label": "${wizard.uninstall_item1_options2}",
             "value": "delete"
           }
         ],
@@ -35,10 +35,10 @@
       {
         "type": "tips",
         "field": "wizard_default",
-        "label": "示例项",
+        "label": "${wizard.uninstall_tips_label}",
         "rules": [],
         "options": [],
-        "helpText": "<strong>警告：</strong> 选择删除数据后，所有应用数据将永久丢失，无法恢复。"
+        "helpText": "${wizard.uninstall_item2_helpText}"
       }
     ]
   }
