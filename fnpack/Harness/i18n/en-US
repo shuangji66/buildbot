@@ -1,0 +1,17 @@
+[common]
+desc="<p>🐋DeepSeek Harness console: switch between dsh versions freely, sign in to official accounts with multi-account management, manage plugins, authorize fnOS directories, and access through both the gateway and port entries. The store edition does not include the terminal.</p>"
+changelog="${CHANGELOG_EN}"
+
+[entry]
+control_title="Harness Console"
+dsh_title="DeepSeek Harness"
+
+[wizard]
+uninstall_stepTitle="Confirm Uninstall"
+uninstall_item1_helpText="You are about to uninstall this application. Please choose how to handle the application data:"
+uninstall_item1_label="Data retention options"
+uninstall_item1_options1="Keep data (recommended) - can be restored when you reinstall later"
+uninstall_item1_options2="Delete all data - this cannot be undone!"
+uninstall_item1_rules="Please choose a data retention option"
+uninstall_tips_label="Note"
+uninstall_item2_helpText="<strong>Warning:</strong> If you choose to delete the data, all application data will be permanently lost and cannot be recovered."

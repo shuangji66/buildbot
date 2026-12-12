@@ -1,0 +1,17 @@
+[common]
+desc="<p>🐋DeepSeek Harness控制台，可自由切换dsh版本，支持登录官方账户并多账户管理，支持插件管理、授权飞牛目录，支持网关访问+端口访问双入口，商店版不含终端。</p>"
+changelog="${CHANGELOG_ZH}"
+
+[entry]
+control_title="Harness控制台"
+dsh_title="DeepSeek Harness"
+
+[wizard]
+uninstall_stepTitle="确认卸载"
+uninstall_item1_helpText="您即将卸载此应用。请选择如何处理应用数据："
+uninstall_item1_label="数据保留选项"
+uninstall_item1_options1="保留数据（推荐）- 将来重新安装时可恢复"
+uninstall_item1_options2="删除所有数据 - 此操作不可恢复！"
+uninstall_item1_rules="请选择数据保留选项"
+uninstall_tips_label="提示"
+uninstall_item2_helpText="<strong>警告：</strong> 选择删除数据后，所有应用数据将永久丢失，无法恢复。"
