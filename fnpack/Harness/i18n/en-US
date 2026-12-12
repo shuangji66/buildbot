@@ -4,7 +4,6 @@ changelog="${CHANGELOG_EN}"
 
 [entry]
 control_title="Harness Console"
-dsh_title="DeepSeek Harness"
 
 [wizard]
 uninstall_stepTitle="Confirm Uninstall"
