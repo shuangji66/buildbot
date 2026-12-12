@@ -1,35 +1,29 @@
 {
   ".url": {
     "Harness.control": {
-      "noDisplay": false,
       "allUsers": false,
-      "fileTypes": [],
       "control": {
         "accessPerm": "editable"
       },
       "protocol": "",
       "gatewayPrefix": "/app/Harness",
       "gatewaySocket": "app.sock",
-      "title": "Harness控制台",
+      "title": "${entry.control_title}",
       "icon": "images/icon_{0}.png",
       "type": "iframe",
-      "port": "",
       "url": "/app/Harness"
     },
     "Harness.dsh": {
-      "noDisplay": false,
       "allUsers": false,
-      "fileTypes": [],
       "control": {
         "accessPerm": "editable"
       },
       "protocol": "",
-      "gatewayPrefix": "/app/Harness",
+      "gatewayPrefix": "/app/Harness/dsh",
       "gatewaySocket": "app.sock",
       "title": "DeepSeek Harness",
       "icon": "images/dsh_{0}.png",
       "type": "iframe",
-      "port": "",
       "url": "/app/Harness/dsh"
     }
   }
