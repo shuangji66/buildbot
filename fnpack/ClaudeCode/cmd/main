@@ -23,7 +23,7 @@ start_process() {
     # run cmd to start process
     bash -c "${CMD}" >> ${LOG_FILE} 2>&1 &
     # write pid to pidfile
-    printf "%s" "$!" > ${PID_FILE}
+    #printf "%s" "$!" > ${PID_FILE}
     # log_msg "CMD = ${CMD}"
     # log_msg "pid = $!"
     return 0
