@@ -1,5 +1,5 @@
 [common]
-desc="<p>🐋DeepSeek Harness console: switch between dsh versions freely, sign in to official accounts with multi-account management, manage plugins, authorize fnOS directories, and access through both the gateway and port entries. The store edition does not include the terminal.</p>"
+desc="<p>🐋DeepSeek Harness console: switch between dsh versions freely, sign in to official accounts with multi-account management, manage plugins, authorize fnOS directories, and access through both the gateway and port entries.</p>"
 changelog="${CHANGELOG_EN}"
 
 [entry]
