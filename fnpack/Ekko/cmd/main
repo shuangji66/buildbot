@@ -5,6 +5,9 @@ export HOME="${TRIM_DATA_SHARE_PATHS%%:*}"
 
 LOG_FILE="${TRIM_PKGVAR}/info.log"
 PID_FILE="${TRIM_DATA_SHARE_PATHS%%:*}/.hermes-web-ui/server.pid"
+if [ ! -f "${PID_FILE}" ]; then
+    PID_FILE="${TRIM_DATA_SHARE_PATHS%%:*}/.ekko-studio/server.pid"
+fi
 
 log_msg() {
     echo "$(date '+%Y-%m-%d %H:%M:%S') - $1" >> ${LOG_FILE}
