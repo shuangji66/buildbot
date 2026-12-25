@@ -62,6 +62,24 @@ jobs:
             npm config set registry "${NPM_REGISTRY}"
           fi
           pnpm install --silent
+          # OCR 内置模型与 ONNX 运行时由 prepare-ocr.py 生成（源码里只有许可证文件），
+          # Linux 还需要基于 glibc 的 siyuan-ocr worker，故补齐 binutils 与 Go
+          apt-get update
+          apt-get install -y --no-install-recommends binutils ca-certificates
+          OCR_RUNTIME="linux-$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
+          if [ "${OCR_RUNTIME}" = "linux-amd64" ]; then
+            GO_ARCH=amd64
+            GO_SHA=625e6b3f7170876645a980a9c5813c1bba8b3182ba2d06f002b8dcbb599b9f1f
+          else
+            GO_ARCH=arm64
+            GO_SHA=f9d17b1a3568a74cf5ff519f43de64dd6b90460fb0fc875324b3df8aba991428
+          fi
+          GO_VERSION=1.26.12
+          curl -fsSL -o /tmp/go.tgz "https://go.dev/dl/go${GO_VERSION}.linux-${GO_ARCH}.tar.gz"
+          echo "${GO_SHA}  /tmp/go.tgz" | sha256sum --check --strict
+          tar -xz -f /tmp/go.tgz -C /usr/local
+          export PATH="/usr/local/go/bin:${PATH}"
+          python3 scripts/prepare-ocr.py --runtime "${OCR_RUNTIME}" --build-worker
           pnpm run build
           node scripts/trimChangelogs.js
           mkdir -p /out
