@@ -79,6 +79,8 @@ jobs:
           echo "${GO_SHA}  /tmp/go.tgz" | sha256sum --check --strict
           tar -xz -f /tmp/go.tgz -C /usr/local
           export PATH="/usr/local/go/bin:${PATH}"
+          # CI 检出的 /src 没有 .git，prepare-ocr.py 里的 go build 会因 VCS 探测失败退出 128
+          export GOFLAGS="-buildvcs=false"
           python3 ../scripts/prepare-ocr.py --runtime "${OCR_RUNTIME}" --build-worker
           pnpm run build
           node scripts/trimChangelogs.js
