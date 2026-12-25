@@ -82,6 +82,9 @@ jobs:
           # CI 检出的 /src 没有 .git，prepare-ocr.py 里的 go build 会因 VCS 探测失败退出 128
           export GOFLAGS="-buildvcs=false"
           python3 ../scripts/prepare-ocr.py --runtime "${OCR_RUNTIME}" --build-worker
+          # prepare-ocr 用 tempfile.mkstemp 落盘（0600，属主为容器内 root），
+          # 放宽权限后宿主机 runner 用户才能读取并打包
+          chmod -R a+rX stage/ocr
           pnpm run build
           node scripts/trimChangelogs.js
           mkdir -p /out
