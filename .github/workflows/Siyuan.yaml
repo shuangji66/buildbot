@@ -52,7 +52,7 @@ jobs:
       - name: 准备 server 目录
         run: mkdir -p server
 
-      - name: 构建前端资源（node:22-bookworm）
+      - name: 构建前端资源（node:24-trixie）
         run: |
           cat > build-app.sh <<'SH'
           set -euo pipefail
@@ -92,7 +92,7 @@ jobs:
             -v "$PWD/build-app.sh:/build-app.sh:ro" \
             -w /src/app \
             -e NPM_REGISTRY \
-            node:22-bookworm \
+            node:24-trixie \
             bash /build-app.sh
           ls -l server
 
