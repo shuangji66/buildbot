@@ -79,7 +79,7 @@ jobs:
           echo "${GO_SHA}  /tmp/go.tgz" | sha256sum --check --strict
           tar -xz -f /tmp/go.tgz -C /usr/local
           export PATH="/usr/local/go/bin:${PATH}"
-          python3 scripts/prepare-ocr.py --runtime "${OCR_RUNTIME}" --build-worker
+          python3 ../scripts/prepare-ocr.py --runtime "${OCR_RUNTIME}" --build-worker
           pnpm run build
           node scripts/trimChangelogs.js
           mkdir -p /out
