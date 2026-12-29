@@ -1,5 +1,5 @@
 [common]
-desc="<p>🐋DeepSeek Harness console: switch between dsh versions freely, sign in to official accounts with multi-account management, manage plugins, authorize fnOS directories, and access through both the gateway and port entries.</p>"
+desc="<p>🐋DeepSeek Harness console, allows switching between dsh versions freely, supports logging into DeepSeek accounts and switching between multiple accounts, has a built-in managed runtime, allows custom installation and registration of runtimes, supports MCP and plugin management, and supports Feiniu gateway with dual access via ports.</p>"
 changelog="${CHANGELOG_EN}"
 
 [entry]
