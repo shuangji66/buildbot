@@ -1,5 +1,5 @@
 [common]
-desc="<p>🐋DeepSeek Harness控制台，可自由切换dsh版本，支持登录官方账户并多账户管理，支持插件管理、授权飞牛目录，支持网关访问+端口访问双入口。</p>"
+desc="<p>🐋DeepSeek Harness控制台，可自由切换dsh版本，支持登录DeepSeek账户并多账户切换，内置托管运行时，可自定义安装并注册运行时，支持MCP、插件管理，支持飞牛网关、端口双访问方式。</p>"
 changelog="${CHANGELOG_ZH}"
 
 [entry]
